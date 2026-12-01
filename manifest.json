@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "API Tester",
+  "version": "1.2.0",
+  "description": "類 Postman 的 API 測試工具：從 F12、右鍵選單或快捷鍵，一鍵把網址、Headers、Body 帶入並重送請求。",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "開啟 API Tester" },
+  "background": { "service_worker": "background.js" },
+  "devtools_page": "devtools.html",
+  "side_panel": { "default_path": "tester.html?mini=1&side=1" },
+  "permissions": [
+    "storage", "declarativeNetRequestWithHostAccess", "clipboardRead", "clipboardWrite",
+    "contextMenus", "sidePanel", "webRequest", "offscreen"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "commands": {
+    "open-mini-clipboard": {
+      "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" },
+      "description": "從剪貼簿帶入 cURL 並開啟側邊欄"
+    }
+  }
+}

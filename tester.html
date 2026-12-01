@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Tester</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --line:#e2e5ea; --text:#1d2330; --muted:#6b7280;
+  --accent:#ff6c37; --accent-h:#ea5a26; --input:#fff; --hover:#f0f2f5; --code:#f8f9fb; --sel:#fff1eb;
+  --get:#0f9d58; --post:#c97a06; --put:#2563eb; --patch:#7c3aed; --delete:#dc2626; --other:#6b7280;
+  --ok:#0f9d58; --warn:#c97a06; --err:#dc2626;
+  --s-key:#a21caf; --s-str:#15803d; --s-num:#1d4ed8; --s-bool:#b45309; --s-null:#6b7280;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15171c; --panel:#1d2027; --line:#2d313a; --text:#e6e8ec; --muted:#9aa1ad;
+    --input:#14161b; --hover:#252931; --code:#14161b; --sel:#3a2a22;
+    --get:#34d399; --post:#fbbf24; --put:#60a5fa; --patch:#a78bfa; --delete:#f87171;
+    --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --s-key:#e879f9; --s-str:#86efac; --s-num:#93c5fd; --s-bool:#fcd34d; --s-null:#9ca3af;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+  background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+code,.mono,textarea.code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+
+/* top bar */
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:15px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:inline-block}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--accent-h)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text);background:var(--hover)}
+.btn.sm{padding:3px 8px;font-size:12px}
+kbd{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--muted)}
+
+/* layout */
+.app{flex:1;display:grid;grid-template-columns:260px 1fr;min-height:0}
+aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+aside header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px;color:var(--muted);font-size:12px;font-weight:600}
+#history{overflow:auto;flex:1;padding:0 6px 10px}
+.h-item{display:grid;grid-template-columns:52px 1fr;gap:2px 6px;padding:6px 8px;border-radius:6px;cursor:pointer}
+.h-item:hover{background:var(--hover)}
+.h-item.sel{background:var(--sel)}
+.side-tabs{display:flex;gap:4px;padding:8px 8px 0}
+.side-tabs button{flex:1;border:1px solid var(--line);background:transparent;padding:4px;border-radius:6px;cursor:pointer;color:var(--muted)}
+.side-tabs button.on{background:var(--hover);color:var(--text);font-weight:600}
+.side-view{display:flex;flex-direction:column;flex:1;min-height:0}
+.netbar{display:flex;gap:6px;align-items:center;padding:8px}
+.netbar input[type=search]{flex:1;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--input)}
+.netbar label{display:flex;align-items:center;gap:2px;font-size:12px}
+#netlist{overflow:auto;flex:1;padding:0 6px 10px}
+.h-item .m{font-weight:700;font-size:11px}
+.h-item .u{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-item .meta{grid-column:2;color:var(--muted);font-size:11px}
+.empty{color:var(--muted);padding:12px;font-size:12px}
+
+main{display:grid;grid-template-rows:auto minmax(0,1fr) 6px minmax(0,1fr);min-height:0;min-width:0}
+.reqline{display:flex;gap:8px;padding:12px 14px 8px;background:var(--panel)}
+.urlbox{flex:1;display:flex;border:1px solid var(--line);border-radius:6px;background:var(--input);overflow:hidden}
+.urlbox:focus-within{border-color:var(--accent)}
+#method{border:0;border-right:1px solid var(--line);background:transparent;font-weight:700;padding:0 8px;width:104px;cursor:pointer}
+#url{flex:1;border:0;background:transparent;padding:8px 10px;outline:none;min-width:0}
+#send{min-width:92px}
+
+.m-GET{color:var(--get)}.m-POST{color:var(--post)}.m-PUT{color:var(--put)}.m-PATCH{color:var(--patch)}.m-DELETE{color:var(--delete)}
+.m-HEAD,.m-OPTIONS{color:var(--other)}
+
+.pane{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line);align-items:center}
+.tab{padding:8px 10px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.tab .cnt{color:var(--accent);font-size:11px;margin-left:3px}
+.tabs .spacer{flex:1}
+.tabbody{flex:1;overflow:auto;padding:10px 14px;min-height:0}
+.tabpage{display:none}.tabpage.on{display:block}
+.splitter{background:var(--bg);cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+/* key-value table */
+.kv{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.kv-row{display:grid;grid-template-columns:30px minmax(120px,1fr) minmax(160px,2fr) 30px;border-top:1px solid var(--line)}
+.kv.file .kv-row{grid-template-columns:30px minmax(120px,1fr) 70px minmax(160px,2fr) 30px}
+.kv-row:first-child{border-top:0}
+.kv-row.head{background:var(--hover);color:var(--muted);font-size:12px;font-weight:600}
+.kv-row.head>div{padding:5px 8px}
+.kv-row>*{border-left:1px solid var(--line);min-width:0}
+.kv-row>*:first-child{border-left:0;display:flex;align-items:center;justify-content:center}
+.kv-row input[type=text],.kv-row select{border:0;background:transparent;padding:6px 8px;width:100%;outline:none}
+.kv-row input[type=text]:focus{background:var(--sel)}
+.kv-row.off input[type=text]{color:var(--muted);text-decoration:line-through}
+.kv-row.tail .del{visibility:hidden}
+.kv-row .del{border:0;background:transparent;cursor:pointer;color:var(--muted)}
+.kv-row .del:hover{color:var(--err)}
+.kv-row .filecell{display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;color:var(--muted);overflow:hidden}
+.kv-row .filecell input{font-size:11px;max-width:200px}
+.toolrow{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.toolrow .grow{flex:1}
+.radio{display:flex;align-items:center;gap:4px;cursor:pointer}
+textarea.code{width:100%;min-height:220px;border:1px solid var(--line);border-radius:6px;background:var(--code);padding:10px;resize:vertical;outline:none;tab-size:2}
+textarea.code:focus{border-color:var(--accent)}
+.muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:12px;margin-top:8px}
+.settings label{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.settings input[type=number]{width:80px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--input)}
+
+/* response */
+.resmeta{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center}
+.resmeta b{font-weight:600}
+.st-2{color:var(--ok)}.st-3{color:var(--put)}.st-4{color:var(--warn)}.st-5{color:var(--err)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:3px 10px;cursor:pointer;font-size:12px;color:var(--muted)}
+.seg button.on{background:var(--hover);color:var(--text);font-weight:600}
+pre.body{margin:0;white-space:pre-wrap;word-break:break-all;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px;min-height:100%}
+.j-k{color:var(--s-key)}.j-s{color:var(--s-str)}.j-n{color:var(--s-num)}.j-b{color:var(--s-bool)}.j-x{color:var(--s-null)}
+.res-empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);flex-direction:column;gap:6px;text-align:center}
+.res-error{color:var(--err);background:color-mix(in srgb,var(--err) 10%,transparent);border:1px solid color-mix(in srgb,var(--err) 35%,transparent);padding:12px;border-radius:6px;white-space:pre-wrap}
+table.hdrs{border-collapse:collapse;width:100%}
+table.hdrs td{border-bottom:1px solid var(--line);padding:5px 8px;vertical-align:top;word-break:break-all}
+table.hdrs td:first-child{font-weight:600;width:30%;white-space:nowrap}
+iframe.preview{width:100%;height:100%;min-height:300px;border:1px solid var(--line);border-radius:6px;background:#fff}
+img.preview{max-width:100%;border:1px solid var(--line);border-radius:6px}
+.spinner{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* modal & toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.dialog{background:var(--panel);border-radius:10px;width:min(760px,92vw);padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.dialog h3{margin:0 0 4px;font-size:16px}
+.dialog textarea{min-height:280px;margin-top:10px}
+.dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;align-items:center}
+.dialog .actions .err{color:var(--err);margin-right:auto;font-size:12px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:#1d2330;color:#fff;padding:9px 16px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:80vw}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#b91c1c}
+
+/* 精簡版面（Chrome 側邊欄） */
+#btn-reqs{display:none}
+body.mini .brand,body.mini .kbd-hint{display:none}
+body.mini #btn-reqs{display:inline-block;margin-right:auto}
+body.mini .topbar{padding:6px 8px;gap:6px}
+body.mini .btn{padding:4px 8px}
+body.mini .app{grid-template-columns:1fr;position:relative}
+body.mini aside{position:absolute;inset:0;z-index:5;display:none;border-right:0}
+body.mini.drawer aside{display:flex}
+body.mini.drawer #btn-reqs{background:var(--hover);font-weight:600}
+body.mini .reqline{padding:8px}
+body.mini .tabs{padding:0 8px}
+body.mini .tabbody{padding:8px}
+body.mini #method{width:86px}
+body.mini #send{min-width:64px}
+body.mini .kv-row{grid-template-columns:26px minmax(80px,1fr) minmax(100px,1.6fr) 26px}
+body.mini .kv.file .kv-row{grid-template-columns:26px minmax(80px,1fr) 60px minmax(100px,1.6fr) 26px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><i></i>API Tester</div>
+  <button class="btn" id="btn-reqs" title="顯示 / 隱藏請求清單">☰ 請求</button>
+  <button class="btn primary" id="btn-clip" title="讀取剪貼簿中的 cURL / fetch / HTTP 請求並自動帶入">📋 從剪貼簿匯入</button>
+  <button class="btn" id="btn-import">貼上匯入…</button>
+  <button class="btn" id="btn-curl" title="把目前的請求複製成 cURL 指令">複製為 cURL</button>
+  <button class="btn ghost" id="btn-new">＋ 新請求</button>
+</div>
+
+<div class="app">
+  <aside>
+    <div class="side-tabs" id="side-tabs" style="display:none">
+      <button data-side="net">網路請求</button><button data-side="hist">歷史紀錄</button>
+    </div>
+    <div class="side-view" data-view="net" style="display:none">
+      <div class="netbar">
+        <input type="search" id="net-q" placeholder="篩選網址…">
+        <label class="muted" title="只顯示 Fetch / XHR"><input type="checkbox" id="net-xhr" checked>XHR</label>
+        <button class="btn ghost sm" id="btn-clear-net">清除</button>
+      </div>
+      <div id="netlist"></div>
+    </div>
+    <div class="side-view" data-view="hist">
+      <header><span>歷史紀錄</span><button class="btn ghost sm" id="btn-clear-history">清除</button></header>
+      <div id="history"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="reqline">
+      <div class="urlbox">
+        <select id="method">
+          <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option>
+          <option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+        </select>
+        <input id="url" type="text" placeholder="輸入網址，或直接貼上 cURL 指令" spellcheck="false" autocomplete="off">
+      </div>
+      <button class="btn primary" id="send">送出</button>
+    </div>
+
+    <section class="pane" id="req-pane">
+      <div class="tabs" data-group="req">
+        <div class="tab on" data-tab="params">Params<span class="cnt" id="cnt-params"></span></div>
+        <div class="tab" data-tab="headers">Headers<span class="cnt" id="cnt-headers"></span></div>
+        <div class="tab" data-tab="body">Body<span class="cnt" id="cnt-body"></span></div>
+        <div class="tab" data-tab="settings">設定</div>
+        <div class="spacer"></div>
+        <span class="muted kbd-hint" style="font-size:12px"><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> 送出</span>
+      </div>
+      <div class="tabbody">
+        <div class="tabpage on" data-page="params"><div id="params"></div></div>
+
+        <div class="tabpage" data-page="headers">
+          <div class="toolrow">
+            <span class="grow muted">停用的列不會送出</span>
+            <button class="btn sm" id="btn-bulk">批次編輯</button>
+          </div>
+          <div id="headers-kv"></div>
+          <div id="headers-bulk" style="display:none">
+            <textarea class="code" id="bulk-text" spellcheck="false" placeholder="每行一個 Key: Value&#10;以 // 開頭的行視為停用"></textarea>
+            <div class="hint">可直接貼上瀏覽器 DevTools 裡的 Request Headers 原始內容。</div>
+          </div>
+        </div>
+
+        <div class="tabpage" data-page="body">
+          <div class="toolrow" id="body-modes">
+            <label class="radio"><input type="radio" name="bm" value="none"> none</label>
+            <label class="radio"><input type="radio" name="bm" value="raw"> raw</label>
+            <label class="radio"><input type="radio" name="bm" value="urlencoded"> x-www-form-urlencoded</label>
+            <label class="radio"><input type="radio" name="bm" value="formdata"> form-data</label>
+            <span class="grow"></span>
+            <select id="raw-type" class="btn sm">
+              <option value="json">JSON</option><option value="text">Text</option>
+              <option value="xml">XML</option><option value="html">HTML</option><option value="javascript">JavaScript</option>
+            </select>
+            <button class="btn sm" id="btn-beautify">美化 JSON</button>
+          </div>
+          <div data-bm="none" class="muted">此請求沒有 body。</div>
+          <div data-bm="raw"><textarea class="code" id="raw" spellcheck="false"></textarea>
+            <div class="hint">若 Headers 中沒有 Content-Type，會依上方類型自動加上。</div></div>
+          <div data-bm="urlencoded"><div id="urlenc"></div></div>
+          <div data-bm="formdata"><div id="formdata"></div>
+            <div class="hint">Content-Type 與 boundary 會自動產生。</div></div>
+        </div>
+
+        <div class="tabpage settings" data-page="settings">
+          <label>逾時（秒）<input type="number" id="set-timeout" min="1" max="600"></label>
+          <label><input type="checkbox" id="set-follow"> 自動跟隨重新導向（3xx）</label>
+        </div>
+      </div>
+    </section>
+
+    <div class="splitter" id="splitter"></div>
+
+    <section class="pane" id="res-pane">
+      <div class="tabs" data-group="res">
+        <div class="tab on" data-tab="rbody">回應</div>
+        <div class="tab" data-tab="rheaders">Headers<span class="cnt" id="cnt-rheaders"></span></div>
+        <div class="spacer"></div>
+        <div class="resmeta" id="resmeta"></div>
+      </div>
+      <div class="tabbody">
+        <div class="tabpage on" data-page="rbody" style="height:100%">
+          <div id="res-body" style="height:100%"></div>
+        </div>
+        <div class="tabpage" data-page="rheaders"><div id="res-headers"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal">
+  <div class="dialog">
+    <h3>貼上請求</h3>
+    <div class="muted">支援：cURL（bash / cmd）、fetch()、原始 HTTP 請求、單純網址。<br>
+      Chrome DevTools → Network → 在請求上按右鍵 → Copy → <b>Copy as cURL</b></div>
+    <textarea class="code" id="import-text" spellcheck="false" placeholder="curl 'https://api.example.com/users' -H 'Authorization: Bearer xxx' --data-raw '{&quot;name&quot;:&quot;Tom&quot;}'"></textarea>
+    <div class="actions">
+      <span class="err" id="import-err"></span>
+      <button class="btn" id="import-cancel">取消</button>
+      <button class="btn primary" id="import-ok">帶入</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<datalist id="hdr-names">
+  <option>Accept</option><option>Accept-Language</option><option>Authorization</option><option>Cache-Control</option>
+  <option>Content-Type</option><option>Cookie</option><option>Origin</option><option>Referer</option>
+  <option>User-Agent</option><option>X-Requested-With</option><option>X-Api-Key</option><option>If-None-Match</option>
+</datalist>
+
+<script src="tester.js"></script>
+<script src="netlist.js"></script>
+</body>
+</html>
